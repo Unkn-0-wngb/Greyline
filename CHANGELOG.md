@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Updated WebView2 to 1.0.4402.50 and WTelegramClient to 4.4.14.
+- Left WebView2's WPF library out of the build, since Greyline never used it.
+- The globe and its windows no longer ask for a favicon that isn't there.
+
 ## 1.0.0
 
 The first public release.

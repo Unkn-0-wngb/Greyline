@@ -9,13 +9,18 @@
     <RootNamespace>Wallpaper</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>Greyline</Product>
     <Company>Unkn-0-wngb</Company>
   </PropertyGroup>
   <ItemGroup Condition="'$(Channel)' == 'release'">
     <AssemblyMetadata Include="Channel" Value="release" />
   </ItemGroup>
+  <Target Name="SkipWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
   <Target Name="KeepSteamKitApart" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'SteamKit2'" ExcludeFromSingleFile="true" />

@@ -15,6 +15,8 @@ if ($LASTEXITCODE) { throw 'Publish failed' }
 if (-not (Test-Path "$out\SteamKit2.dll")) { throw 'SteamKit2.dll ended up inside the exe, it has to stay a separate file' }
 if (-not (Test-Path "$out\wireproxy.exe")) { throw 'wireproxy.exe ended up inside the exe' }
 if (-not (Test-Path "$out\vencord\setup.ps1")) { throw 'The vencord folder is missing from the release' }
+$packed = Get-ChildItem "$root\globe" -Recurse -File | Where-Object { -not (Test-Path ($out + $_.FullName.Substring($root.Length))) }
+if ($packed) { throw "These globe files ended up inside the exe: $($packed.Name -join ', ')" }
 Remove-Item "$out\*.xml"
 
 $notes = [Text.StringBuilder]::new()

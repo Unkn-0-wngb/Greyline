@@ -30,7 +30,7 @@
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
   <ItemGroup Condition="'$(GlobeZip)' == ''">
-    <None Include="globe\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="globe\**" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="vencord\**" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="wireproxy.exe" Condition="Exists('wireproxy.exe')" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>

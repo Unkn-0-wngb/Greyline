@@ -1028,7 +1028,7 @@ function count(now) {
   counted = now;
   const air = settings.aircraft && layers.air.count();
   const sea = settings.ships && layers.ship.count();
-  setText($('tally'), [air && `${num(air)} aircraft`, sea && `${num(sea)} boats`].filter(Boolean).join(', '));
+  setText($('tally'), [air && `${num(air)} aircraft`, sea && `${num(sea)} ${sea === 1 ? 'boat' : 'boats'}`].filter(Boolean).join(', '));
   setText($('credit'), globe.satWeight > 0.3 || layout.arranging() ? credits[imagery()] : '');
   ui.classList.toggle('quiet', now - lastHover > 12000 && !ui.classList.contains('open') && !search.isOpen() && !layout.arranging());
   if (!ui.classList.contains('open')) return;

@@ -1,0 +1,46 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you expect, and what did you get instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Greyline version
+      description: Settings > About shows it.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: input
+    id: screens
+    attributes:
+      label: Screens
+      description: How many, and the resolution and scaling of each.
+      placeholder: 2560x1440 at 100%, 1920x1080 at 125%
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: The last few lines of %APPDATA%\Greyline\error.log, if there is one. Check there's nothing private in them first.
+      render: text

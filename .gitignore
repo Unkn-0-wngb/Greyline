@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+release/
+dist/
+mine.ps1
+friend.ps1
+wireproxy.exe
+*.user
+.vs/

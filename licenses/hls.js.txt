@@ -1,0 +1,6 @@
+Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)
+Copyright (c) 2013-2015 Brightcove
+
+Licensed under the Apache License, Version 2.0. The full text is at the end of this file.
+
+Source: https://github.com/video-dev/hls.js

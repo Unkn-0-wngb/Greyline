@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build
+        run: dotnet build Wallpaper.csproj -c Release
+
+      - name: Check the scripts
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem globe -Filter *.js -Recurse | Where-Object Name -notlike '*.min.js') {
+            node --check $file.FullName
+            if ($LASTEXITCODE) { throw "$($file.Name) has a syntax error" }
+          }
+          foreach ($file in Get-ChildItem -Filter *.ps1 -Recurse) {
+            $errors = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { throw "$($file.Name): $($errors[0].Message)" }
+          }

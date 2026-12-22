@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  actions: read
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      SIGNING: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Get wireproxy
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_windows_amd64.tar.gz -OutFile wireproxy.tar.gz
+          if ((Get-FileHash wireproxy.tar.gz -Algorithm SHA256).Hash -ne 'BCE041EA9FE0F8A3351301DCBE29CDF6A523BB25CF9C62F17EBB5699A8051D0F') { throw 'wireproxy.tar.gz is not the expected download' }
+          tar -xzf wireproxy.tar.gz wireproxy.exe
+          Remove-Item wireproxy.tar.gz
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          "VERSION=$version" >> $env:GITHUB_ENV
+          ./release.ps1 -Version $version
+
+      - name: Upload the build for signing
+        id: unsigned
+        if: env.SIGNING == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Greyline-${{ env.VERSION }}-unsigned
+          path: release/Greyline-${{ env.VERSION }}-win-x64/
+          if-no-files-found: error
+
+      - name: Sign
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: greyline
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Zip the signed build
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature signed/Greyline.exe
+          if ($signature.Status -ne 'Valid') { throw "Greyline.exe isn't signed properly: $($signature.Status)" }
+          $zip = "release/Greyline-$env:VERSION-win-x64.zip"
+          Remove-Item $zip
+          Compress-Archive -Path signed/* -DestinationPath $zip
+
+      - name: Zip the source
+        shell: pwsh
+        run: git archive --format=zip --prefix="Greyline-$env:VERSION/" -o "release/Greyline-$env:VERSION-source.zip" HEAD
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release/Greyline-${{ env.VERSION }}-win-x64.zip
+            release/Greyline-${{ env.VERSION }}-source.zip
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $log = Get-Content CHANGELOG.md -Raw
+          $section = [regex]::Match($log, '(?ms)^## ' + [regex]::Escape($env:VERSION) + '\s*$(.*?)(?=^## |\z)')
+          if (-not $section.Success) { throw "CHANGELOG.md has nothing for $env:VERSION" }
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $signed = if ($env:SIGNING -eq 'true') { 'Greyline.exe is code signed.' } else { "Windows might say it doesn't recognise the app, because it isn't code signed yet. Press More info, then Run anyway." }
+          @"
+          $($section.Groups[1].Value.Trim())
+
+          ## Install
+
+          Download ``Greyline-$env:VERSION-win-x64.zip``, extract the whole zip and open ``Greyline.exe``. $signed
+
+          Already have it? It updates itself, or press Restart to update in Settings > About.
+
+          ``Greyline-$env:VERSION-source.zip`` is the source code this release was built from, by [this run]($run). Both zips have build attestations, so you can check them with ``gh attestation verify <zip> -R $env:GITHUB_REPOSITORY``.
+          "@ | Set-Content notes.md
+          $extra = if ($env:VERSION -like '*-*') { '--prerelease' }
+          gh release create $env:GITHUB_REF_NAME "release/Greyline-$env:VERSION-win-x64.zip" "release/Greyline-$env:VERSION-source.zip" --title "Greyline $env:VERSION" --notes-file notes.md --verify-tag $extra

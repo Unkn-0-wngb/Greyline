@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steam</title>
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { background: #090d14; }
+body { font: 400 14px/1.45 var(--body); color: var(--text); user-select: none; overflow-y: auto; scrollbar-width: thin; }
+::selection { background: rgba(255, 196, 107, 0.32); color: #fff; }
+form { padding: 30px 32px 26px; }
+p { text-wrap: pretty; }
+h1 { font: 500 24px/1.15 var(--head); letter-spacing: -0.01em; margin-bottom: 10px; }
+.lead { margin: 0 0 24px; font-size: 14px; line-height: 1.45; color: var(--soft); }
+.lead b { color: var(--text); font-family: var(--body); font-weight: 600; }
+label { display: block; margin-bottom: 16px; font: 500 13px var(--head); color: var(--soft); }
+input { display: block; width: 100%; height: 40px; margin-top: 7px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; outline: 0; background: #0f1520; font: 400 15px var(--body); color: var(--text); user-select: text; }
+input:focus { border-color: var(--lamp); box-shadow: 0 0 0 3px rgba(255, 196, 107, 0.16); }
+input:focus-visible { outline: none; }
+input.code { font: 500 20px var(--head); letter-spacing: 0.3em; text-transform: uppercase; }
+.help { font-size: 13px; color: var(--soft); }
+.help.gap { margin: -8px 0 14px; }
+.scan { display: flex; align-items: center; gap: 20px; }
+.scan p { font-size: 14px; color: var(--soft); }
+.scan b { color: var(--text); font-family: var(--body); font-weight: 600; }
+.scan span { display: block; margin-top: 8px; }
+.tile { flex: none; display: grid; place-items: center; width: 172px; height: 172px; border-radius: 12px; overflow: hidden; background: var(--lift); font-size: 13px; color: var(--soft); }
+.tile.ready { background: #fff; }
+.tile svg { display: block; width: 100%; height: 100%; }
+.link { color: var(--lamp); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.error { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--bad); }
+.actions { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
+.actions .btn { height: 38px; padding: 0 20px; border-radius: 9px; font-size: 14px; }
+.btn.main { background: var(--lamp); color: #1d1405; }
+.btn.main:hover { background: #ffd28e; }
+.btn.main:disabled { background: var(--lift2); color: var(--soft); }
+.btn.quiet:hover { background: var(--lift2); }
+.btn.leave { background: none; color: var(--bad); }
+.btn.leave:hover { background: rgba(255, 138, 128, 0.12); }
+.footnote { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
+</style>
+</head>
+<body>
+<form id="view" novalidate autocomplete="off"></form>
+<script type="module" src="steamsignin.js"></script>
+</body>
+</html>

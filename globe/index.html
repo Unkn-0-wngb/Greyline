@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greyline</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="earth"></canvas>
+<canvas id="map"></canvas>
+<canvas id="marks"></canvas>
+<canvas id="names"></canvas>
+<svg width="0" height="0" aria-hidden="true"><filter id="night" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2.2"/><feFuncG type="gamma" exponent="2.2"/><feFuncB type="gamma" exponent="2.2"/></feComponentTransfer></filter></svg>
+<main id="ui">
+  <section id="settings" class="panel" aria-label="Settings">
+    <nav class="rail" role="tablist" aria-label="Settings sections">
+      <button class="tab" role="tab" data-act="tab:map"><i data-icon="globe"></i><span>Map</span></button>
+      <button class="tab" role="tab" data-act="tab:layers"><i data-icon="layers"></i><span>On the map</span></button>
+      <button class="tab" role="tab" data-act="tab:cams"><i data-icon="camera"></i><span>Cameras</span></button>
+      <button class="tab" role="tab" data-act="tab:places"><i data-icon="place"></i><span>Places</span></button>
+      <button class="tab" role="tab" data-act="tab:msgs"><i data-icon="chat"></i><span>Messages</span></button>
+      <button class="tab" role="tab" data-act="tab:music"><i data-icon="music"></i><span>Music</span></button>
+      <button class="tab" role="tab" data-act="tab:pops"><i data-icon="bell"></i><span>Pop-ups</span></button>
+      <button class="tab" role="tab" data-act="tab:layout"><i data-icon="layout"></i><span>Layout</span></button>
+      <button class="tab" role="tab" data-act="tab:plugins"><i data-icon="blocks"></i><span>Plugins</span></button>
+      <button class="tab" role="tab" data-act="tab:wall"><i data-icon="image"></i><span>Wallpaper</span></button>
+      <button class="tab" role="tab" data-act="tab:about"><i data-icon="info"></i><span>About</span></button>
+    </nav>
+    <div class="pane">
+      <header class="top"><h2 id="tabname"></h2><button class="ib small" data-act="gear" aria-label="Close settings" title="Close"><i data-icon="close"></i></button></header>
+      <p class="nohost" id="nohost" hidden>Some options only show when the globe runs as your wallpaper.</p>
+      <div class="page" id="tab-map" role="tabpanel">
+        <div class="row"><span>Style</span><div class="seg"><button data-act="style:auto">Auto</button><button data-act="style:dark">Dark</button><button data-act="style:satellite">Satellite</button></div></div>
+        <p class="aside">Auto keeps the dark map from far away and fades to satellite as you zoom in.</p>
+        <div class="row"><span>Spin speed</span><div class="slide" data-act="slider:spin" role="slider" aria-label="Spin speed" aria-valuemin="0" aria-valuemax="3"><i></i></div><output id="spin"></output></div>
+        <div class="row" data-act="toggle:autoZoom"><span>Zoom out when idle</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:clouds"><span>Live clouds</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:lights"><span>City lights at night</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:sun"><span>Sun on the sea</span><b class="sw"></b></div>
+        <div class="row" data-host><span>Sharper close-ups<small id="esristate"></small></span><button class="btn" data-act="key:arcgis" id="esri"></button></div>
+        <div class="row" data-act="toggle:shooting"><span>Shooting stars</span><b class="sw"></b></div>
+      </div>
+      <div class="page" id="tab-layers" role="tabpanel">
+        <div class="row" data-act="toggle:aircraft"><i class="key" data-glyph="airliner" data-tone="air"></i><span>Aircraft</span><output data-count="air"></output><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:helicopters" data-owner="aircraft"><i class="key" data-glyph="heli" data-tone="heli"></i><span>Helicopters</span><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:military" data-owner="aircraft"><i class="key" data-glyph="fighter" data-tone="mil"></i><span>Military</span><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:ground" data-owner="aircraft"><i class="key"></i><span>On the ground</span><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:callsigns" data-owner="aircraft"><i class="key"></i><span>Callsigns</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:ships"><i class="key" data-glyph="boat" data-tone="ship"></i><span>Boats</span><output data-count="ship"></output><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:boatNames" data-owner="ships"><i class="key"></i><span>Names</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:satellites"><i class="key" data-glyph="satellite" data-tone="sat"></i><span>Satellites</span><output data-count="sat"></output><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:satGeo" data-owner="satellites"><i class="key"></i><span>Geostationary ring</span><b class="sw"></b></div>
+        <div class="row sub" data-act="toggle:satCams" data-owner="satellites"><i class="key"></i><span>Only ones with a camera</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:trails"><i class="key"></i><span>Trail behind the one you pick</span><b class="sw"></b></div>
+      </div>
+      <div class="page" id="tab-cams" role="tabpanel">
+        <div class="row" data-act="toggle:cameras"><i class="key" data-glyph="camera" data-tone="cam"></i><span>Cameras</span><output data-count="cam"></output><b class="sw"></b></div>
+        <div class="row" data-act="toggle:liveOnly" data-owner="cameras"><span>Live video only<small>Hides cameras that only post still pictures</small></span><b class="sw"></b></div>
+        <div class="fence" data-owner="cameras" hidden>
+        <div class="row"><span>US connection<small id="usstate"></small></span><button class="btn" data-act="key:proxy" id="usproxy"></button></div>
+        <p class="aside" id="fenced"></p>
+        <div class="pair" id="usways"><button class="btn" data-act="do:proton">Use Proton VPN</button><button class="btn" data-act="key:proxy">Use a proxy</button></div>
+        <div id="usask" hidden>
+          <ol class="how">
+            <li>Sign in to Proton in your browser.</li>
+            <li>Find United States and press Create next to any server.</li>
+            <li>Press Download. The wallpaper picks the file up by itself.</li>
+          </ol>
+          <div class="pair"><button class="btn" data-act="do:protonfile">Choose file</button><button class="btn" data-act="do:protonstop">Cancel</button></div>
+        </div>
+        <div class="pair" id="usdown" hidden><button class="btn" data-act="do:retry">Try again</button><button class="btn" data-act="proxy:off">Remove</button></div>
+        </div>
+        <div class="row" data-owner="cameras"><span>Windy webcams<small id="windystate"></small></span><button class="btn" data-act="key:windy" id="windy"></button></div>
+        <div class="row stack" hidden><span>From space</span><div class="chips" id="spacecams"></div></div>
+      </div>
+      <div class="page" id="tab-places" role="tabpanel">
+        <div class="row" data-act="toggle:points"><span>Show places</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:weather"><span>Show weather</span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:imperial"><span>Miles and Fahrenheit<small>Instead of kilometres and Celsius</small></span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:h12"><span>12-hour clock</span><b class="sw"></b></div>
+        <div id="locs"></div>
+        <div class="pair"><button class="btn" data-act="loc:home" id="sethome"></button><button class="btn" data-act="loc:add" id="addplace">Add a place</button></div>
+      </div>
+      <div class="page" id="tab-msgs" role="tabpanel">
+        <p class="lead">New messages show up under the quick buttons. Point at one to reply, mark it as read or dismiss it.</p>
+        <div class="row" data-act="toggle:discord"><i class="brand discord" data-logo="discord"></i><span>Discord<small id="discordstate"></small></span><b class="sw"></b></div>
+        <div class="row" data-host data-vencord><span class="in">Vencord plugin<small>Links Discord to Greyline</small></span><button class="btn" data-state="vencordbtn"></button></div>
+        <div class="pair" data-host data-vencord="how"><button class="btn" data-act="vencord:steps" id="vencordhow">Set it up myself</button><button class="btn" data-act="link:vencorddocs">Vencord's guide</button></div>
+        <ol class="steps" data-host data-vencord="steps">
+          <li>Install Node.js 22 or newer and Git, then run <code>npm install -g pnpm</code></li>
+          <li>Run <code>git clone https://github.com/Vendicated/Vencord</code></li>
+          <li>Copy the greylineNotify folder into Vencord's <code>src\userplugins</code></li>
+          <li>In the Vencord folder run <code>pnpm install</code>, <code>pnpm build</code> and <code>pnpm inject</code>, then restart Discord</li>
+        </ol>
+        <div class="pair solo" data-host data-vencord="steps"><button class="btn" data-act="do:vencordfolder" id="vencordfolder">Open plugin folder</button></div>
+        <div class="row" data-act="toggle:telegram"><i class="brand telegram" data-logo="telegram"></i><span>Telegram<small id="tgstate"></small></span><b class="sw"></b></div>
+        <div class="row" data-host><span class="in">Telegram account</span><button class="btn" data-act="do:telegram" id="tgbtn"></button></div>
+        <div class="row" data-act="toggle:steam"><i class="brand steam" data-logo="steam"></i><span>Steam<small id="steamstate"></small></span><b class="sw"></b></div>
+        <div class="row" data-host><span class="in">Steam account</span><button class="btn" data-act="do:steam" id="steambtn"></button></div>
+        <div class="row" data-act="toggle:bots"><span>Show messages from bots<small>Applies to Telegram and Discord</small></span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:msgText"><span>Show message text<small>Turn off to show only who messaged you</small></span><b class="sw"></b></div>
+        <div class="row" data-act="toggle:steamActivity" data-owner="steam"><span>Friend activity<small>Shows when friends on the Steam panel come online or start a game</small></span><b class="sw"></b></div>
+        <div class="row" data-host><span>Friends on the Steam panel<small id="palnote"></small></span></div>
+        <div id="pals" data-host></div>
+      </div>
+      <div class="page" id="tab-music" role="tabpanel">
+        <p class="lead">Spotify opens a player under your messages.</p>
+        <div class="row" data-act="toggle:autoPlayer"><span>Open it when music starts<small>Closes ten minutes after it stops</small></span><b class="sw"></b></div>
+        <div class="row" data-act="set:others" data-host><span>Include other apps<small>Music and videos from browsers and other players, not just Spotify</small></span><b class="sw"></b></div>
+        <h3 class="part" data-host>Search and playlists</h3>
+        <p class="aside" data-host>Search Spotify and play your playlists from the player. It needs Premium and a free app you make on Spotify's developer site.</p>
+        <div class="row" data-host><i class="brand spotify" data-logo="spotify"></i><span>Spotify account<small id="spotifystate"></small></span><button class="btn" id="spotifybtn" data-act="spotify:signin">Sign in</button></div>
+        <div class="row" data-host><span>Client ID<small>From your app on the Spotify dashboard</small></span><button class="btn" data-act="key:spotifyid" id="spotifyid">Add</button></div>
+        <ol class="steps" data-host>
+          <li>Open the dashboard and create an app.</li>
+          <li>Add <code>http://127.0.0.1:47322/callback</code> as its redirect URI.</li>
+          <li>Tick Web API, save, then copy the Client ID here.</li>
+        </ol>
+        <div class="pair" data-host><button class="btn" data-act="link:spotifydev">Open dashboard</button><button class="btn" data-act="do:copyredirect" id="copyredirect">Copy redirect URI</button></div>
+      </div>
+      <div class="page" id="tab-pops" role="tabpanel">
+        <p class="lead">Pop-ups float above your other windows for about three seconds, so new messages still reach you when the wallpaper is hidden. Click one to open the chat.</p>
+        <div class="row stack" data-host><span>Show pop-ups<small>When hidden means only while other windows cover the wallpaper</small></span><div class="seg wide"><button data-act="set:popwhen:0">Never</button><button data-act="set:popwhen:1">When hidden</button><button data-act="set:popwhen:2">Always</button></div></div>
+        <div class="row" data-host><span>Corner<small id="cornername"></small></span><div class="corners" role="group" aria-label="Pop-up corner"><button data-act="set:popcorner:0" aria-label="Top left"></button><button data-act="set:popcorner:1" aria-label="Top right"></button><button data-act="set:popcorner:2" aria-label="Bottom left"></button><button data-act="set:popcorner:3" aria-label="Bottom right"></button></div></div>
+        <div class="row stack" data-host><span>Screen</span><div class="seg wide"><button data-act="set:popscreen:0">Main screen</button><button data-act="set:popscreen:1">Where the mouse is</button></div></div>
+        <div class="pair" data-host><button class="btn" data-act="do:poptest">Show a test pop-up</button></div>
+        <h3 class="part" data-host>Quiet</h3>
+        <div class="row" data-act="set:quiet" data-host><span>Follow Do not disturb<small>Also stays quiet while a game or video is full screen</small></span><b class="sw"></b></div>
+        <div class="row" data-act="set:quiethours" data-host><span>Quiet hours<small id="quietspan"></small></span><b class="sw"></b></div>
+        <div class="row hours" data-host><span class="in">From</span><div class="step"><button class="ib small" data-act="hour:quietfrom:-1" aria-label="Earlier"><i data-icon="chevron"></i></button><output id="quietfrom"></output><button class="ib small" data-act="hour:quietfrom:1" aria-label="Later"><i data-icon="chevron"></i></button></div></div>
+        <div class="row hours" data-host><span class="in">Until</span><div class="step"><button class="ib small" data-act="hour:quietto:-1" aria-label="Earlier"><i data-icon="chevron"></i></button><output id="quietto"></output><button class="ib small" data-act="hour:quietto:1" aria-label="Later"><i data-icon="chevron"></i></button></div></div>
+        <h3 class="part" data-host>Alerts</h3>
+        <p class="aside" id="homenote" data-host hidden>Alerts near you need a Home place. Add one on the Places tab.</p>
+        <div class="row" data-act="set:aurora" data-host><span>Aurora<small>When NOAA expects the northern or southern lights near home after dark</small></span><b class="sw"></b></div>
+        <div class="row stack" data-host><span>Earthquakes<small data-state="quakenote">Anywhere in the world, plus anything over 4.5 within 500 km of home</small></span><div class="seg wide"><button data-act="set:quakes:0">Off</button><button data-act="set:quakes:5">5 and up</button><button data-act="set:quakes:6">6 and up</button><button data-act="set:quakes:7">7 and up</button></div></div>
+        <div class="row" data-act="set:iss" data-host><span>Space station passes<small>Five minutes before the ISS crosses a dark sky over home</small></span><b class="sw"></b></div>
+        <div class="row" data-act="set:squawks" data-host><span>Emergencies nearby<small data-state="squawknote">Planes within 185 km of home that signal an emergency twice in a row</small></span><b class="sw"></b></div>
+      </div>
+      <div class="page" id="tab-layout" role="tabpanel">
+        <p class="lead">Choose what shows on this screen, then drag things wherever you want them. Each screen keeps its own layout.</p>
+        <div class="pair"><button class="btn go" data-act="arrange:start">Move things</button><button class="btn" data-act="arrange:reset">Reset this screen</button></div>
+        <div class="row" data-act="shown:search"><span>Search</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:quick" data-main><span>Quick actions<small>Spotify, Discord, Telegram and Steam buttons</small></span><b class="sw"></b></div>
+        <div class="row" data-act="shown:notes" data-main><span>Messages</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:player" data-main><span>Music player</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:steam" data-main><span>Steam panel</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:pins"><span>Pinned</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:tally"><span>Plane and boat count</span><b class="sw"></b></div>
+        <div class="row" data-act="shown:card"><span>Details of what you pick</span><b class="sw"></b></div>
+        <div class="plugrows"></div>
+        <p class="aside">The settings button and the map credit always stay, but you can move them.</p>
+        <h3 class="part">Look</h3>
+        <div class="row"><span>Accent</span><div class="swatches" role="group" aria-label="Accent colour"><button data-act="accent:amber" style="--c: #ffc46b" aria-label="Amber" title="Amber"></button><button data-act="accent:coral" style="--c: #ff9575" aria-label="Coral" title="Coral"></button><button data-act="accent:rose" style="--c: #f59ac0" aria-label="Rose" title="Rose"></button><button data-act="accent:sky" style="--c: #7cc4ff" aria-label="Sky" title="Sky"></button><button data-act="accent:mint" style="--c: #74deb2" aria-label="Mint" title="Mint"></button><button data-act="accent:lilac" style="--c: #b9a5ff" aria-label="Lilac" title="Lilac"></button></div></div>
+        <div class="row"><span>Panels</span><div class="seg"><button data-act="panel:solid">Solid</button><button data-act="panel:soft">Soft</button><button data-act="panel:clear">Clear</button></div></div>
+      </div>
+      <div class="page" id="tab-plugins" role="tabpanel">
+        <p class="lead">Plugins add widgets and colour themes made by you or other people. Each one is sealed off from the rest of your PC and can only reach the sites it lists.</p>
+        <div class="ask warn" id="safenote" data-host hidden><p>Plugins were paused because the wallpaper closed unexpectedly twice in a row.</p><div class="pair"><button class="btn" data-act="plugin:safeoff">Turn plugins back on</button></div></div>
+        <div id="pluginlist" data-host></div>
+        <div class="pair" data-host><button class="btn" data-act="plugin:folder">Open plugins folder</button><button class="btn" data-act="plugin:reload">Check again</button></div>
+        <div class="pair" data-host><button class="btn" data-act="plugin:sample">Add a sample</button><button class="btn" data-act="link:plugins">How to make one</button></div>
+      </div>
+      <div class="page" id="tab-wall" role="tabpanel">
+        <div class="row" data-host><span>Showing<small id="wallname"></small></span></div>
+        <div class="pair" data-host><button class="btn" data-act="do:library">Choose</button><button class="btn" data-act="do:shuffle">Random</button><button class="btn" data-act="do:reload">Reload</button></div>
+        <div class="row stack" data-host><span>Change automatically</span><div class="seg wide"><button data-act="set:cycle:0">Off</button><button data-act="set:cycle:5">5 min</button><button data-act="set:cycle:15">15 min</button><button data-act="set:cycle:30">30 min</button><button data-act="set:cycle:60">1 hour</button></div></div>
+        <div class="row" data-act="set:pause" data-host><span>Pause when covered<small>Stops while a window fills the screen or the PC is locked</small></span><b class="sw"></b></div>
+        <div class="row" data-act="set:muted" data-host><span>Mute sound<small>For video wallpapers</small></span><b class="sw"></b></div>
+        <div class="row" data-act="set:autostart" data-host><span>Start with Windows</span><b class="sw"></b></div>
+        <h3 class="part">Performance</h3>
+        <div class="row stack"><span>Quality<small data-state="qualitynote"></small></span><div class="seg wide"><button data-act="quality:full">Full</button><button data-act="quality:balanced">Balanced</button><button data-act="quality:light">Light</button></div></div>
+        <div class="row stack" data-host data-battery><span>On battery<small>Only matters when the laptop is unplugged</small></span><div class="seg wide"><button data-act="set:onbattery:0">Keep going</button><button data-act="set:onbattery:1">Go light</button><button data-act="set:onbattery:2">Pause</button></div></div>
+        <h3 class="part" data-host>Backup</h3>
+        <p class="aside" data-host>Saves your settings, places, pins and layouts to a file. Keys and sign-ins stay out of it.</p>
+        <div class="pair" data-host><button class="btn" data-act="backup:save">Save to a file</button><button class="btn" data-act="backup:load">Load from a file</button></div>
+      </div>
+      <div class="page" id="tab-about" role="tabpanel">
+        <div class="row" data-host><span>Greyline <span id="version"></span><small id="updatestate"></small></span><button class="btn go" data-act="do:update" id="updatebtn" hidden>Restart to update</button></div>
+        <ul class="how">
+          <li>Drag to spin the globe and scroll to zoom.</li>
+          <li>Click a plane, boat, satellite or camera for details, and pin it to keep it in view.</li>
+          <li>Search finds places, flights, boats and satellites by name.</li>
+        </ul>
+        <div class="pair"><button class="btn" data-act="link:readme">Help</button><button class="btn" data-act="link:releases">Releases</button><button class="btn" data-act="intro:open">Run setup</button></div>
+        <dl class="sources">
+          <dt>Imagery</dt><dd><button class="link" data-act="link:eox">EOxCloudless</button> https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024). With your own ArcGIS key: <button class="link" data-act="link:esri">Esri</button>, Vantor, Earthstar Geographics, and the GIS User Community.</dd>
+          <dt>Clouds</dt><dd><button class="link" data-act="link:clouds">Matt Eason</button>. Contains modified EUMETSAT data.</dd>
+          <dt>City lights</dt><dd>We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (<button class="link" data-act="link:gibs">GIBS</button>), part of NASA's Earth Science Data and Information System (ESDIS).</dd>
+          <dt>Aircraft</dt><dd><button class="link" data-act="link:adsblol">adsb.lol</button>, <button class="link" data-act="link:adsbfi">adsb.fi</button> and the <button class="link" data-act="link:opensky">OpenSky Network</button>. Photos from <button class="link" data-act="link:planespotters">Planespotters.net</button>, routes and owners from <button class="link" data-act="link:adsbdb">adsbdb</button>.</dd>
+          <dt>Boats</dt><dd><button class="link" data-act="link:openwaters">Open Waters AIS</button></dd>
+          <dt>Orbits</dt><dd><button class="link" data-act="link:celestrak">CelesTrak</button>, <button class="link" data-act="link:satnogs">SatNOGS</button> (CC BY-SA 4.0) and the TLE API by Ivan Stanojević</dd>
+          <dt>From space</dt><dd>Live views from NASA and Sen on YouTube. Sun images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams. Weather satellite pictures from <button class="link" data-act="link:star">NOAA/NESDIS/STAR</button>, the <button class="link" data-act="link:jma">Japan Meteorological Agency</button> and <button class="link" data-act="link:eumetsat">© EUMETSAT</button>. Other views from NASA Worldview.</dd>
+          <dt>Weather</dt><dd>Weather data by <button class="link" data-act="link:openmeteo">Open-Meteo.com</button></dd>
+          <dt>Search</dt><dd>Open-Meteo and Nominatim, © <button class="link" data-act="link:osm">OpenStreetMap contributors</button></dd>
+          <dt>Cameras</dt><dd>Powered by TfL Open Data. Contains information from LTA traffic images, made available under the Singapore Open Data Licence. Fintraffic / digitraffic.fi, CC BY 4.0. Webcams provided by <button class="link" data-act="link:windy">Windy.com</button>. Camera images provided by WSDOT, Caltrans and other road agencies, named on each camera. <button class="link" data-act="link:les">Live Environment Streams</button> by William Ricchiuti.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+  <div id="side" hidden>
+    <div id="dock" class="panel">
+      <nav id="quick" aria-label="Quick actions">
+        <button data-act="quick:spotify"><i data-logo="spotify"></i><span>Spotify</span></button>
+        <button data-act="quick:discord"><i data-logo="discord"></i><span>Discord</span><em></em></button>
+        <button data-act="quick:telegram"><i data-logo="telegram"></i><span>Telegram</span><em></em></button>
+        <button data-act="quick:steam"><i data-logo="steam"></i><span>Steam</span><em></em></button>
+        <button id="tuck" class="ib" data-act="dock:tuck" aria-label="Collapse" title="Collapse"><i data-icon="chevron"></i></button>
+      </nav>
+    </div>
+    <button id="pull" class="ib" data-act="dock:pull" aria-label="Expand" title="Expand"><i data-icon="chevron"></i><em></em></button>
+  </div>
+  <div id="corner">
+    <button class="ib open" data-act="gear" id="gear" aria-label="Settings" title="Settings"></button>
+    <p id="tally"></p>
+  </div>
+  <p id="credit"></p>
+  <section id="intro" hidden>
+    <div class="sheet panel" role="dialog" aria-modal="true" aria-labelledby="introtitle">
+      <header class="head"><b class="name">Greyline</b><button class="skip" data-act="intro:skip">Skip setup</button></header>
+      <ol class="path">
+        <li data-act="intro:go:0">Look</li>
+        <li data-act="intro:go:1">Map</li>
+        <li data-act="intro:go:2">Home</li>
+        <li data-act="intro:go:3">Apps</li>
+        <li data-act="intro:go:4">Pop-ups</li>
+        <li data-act="intro:go:5">Done</li>
+      </ol>
+      <div class="pages">
+        <div class="stage">
+          <h2 id="introtitle">Your desktop is a live globe</h2>
+          <p class="lead">Pick how it looks. All of this is in Settings too, so nothing here is final.</p>
+          <div class="row"><span>Map</span><div class="seg"><button data-act="style:auto">Auto</button><button data-act="style:dark">Dark</button><button data-act="style:satellite">Satellite</button></div></div>
+          <div class="row" data-act="toggle:clouds"><span>Live clouds</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:lights"><span>City lights at night</span><b class="sw"></b></div>
+          <div class="row"><span>Accent</span><div class="swatches" role="group" aria-label="Accent colour"><button data-act="accent:amber" style="--c: #ffc46b" aria-label="Amber" title="Amber"></button><button data-act="accent:coral" style="--c: #ff9575" aria-label="Coral" title="Coral"></button><button data-act="accent:rose" style="--c: #f59ac0" aria-label="Rose" title="Rose"></button><button data-act="accent:sky" style="--c: #7cc4ff" aria-label="Sky" title="Sky"></button><button data-act="accent:mint" style="--c: #74deb2" aria-label="Mint" title="Mint"></button><button data-act="accent:lilac" style="--c: #b9a5ff" aria-label="Lilac" title="Lilac"></button></div></div>
+          <div class="row"><span>Panels</span><div class="seg"><button data-act="panel:solid">Solid</button><button data-act="panel:soft">Soft</button><button data-act="panel:clear">Clear</button></div></div>
+        </div>
+        <div class="stage">
+          <h2>What shows on the map</h2>
+          <p class="lead">Everything moves live. If your PC struggles, Light quality draws fewer planes and uses less memory.</p>
+          <div class="row" data-act="toggle:aircraft"><i class="key" data-glyph="airliner" data-tone="air"></i><span>Aircraft</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:ships"><i class="key" data-glyph="boat" data-tone="ship"></i><span>Boats</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:satellites"><i class="key" data-glyph="satellite" data-tone="sat"></i><span>Satellites</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:cameras"><i class="key" data-glyph="camera" data-tone="cam"></i><span>Cameras</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:weather"><i class="key"></i><span>Weather at your places</span><b class="sw"></b></div>
+          <div class="row stack"><span>Quality<small data-state="qualitynote"></small></span><div class="seg wide"><button data-act="quality:full">Full</button><button data-act="quality:balanced">Balanced</button><button data-act="quality:light">Light</button></div></div>
+          <div class="row stack" data-host data-battery><span>On battery<small>Only matters when the laptop is unplugged</small></span><div class="seg wide"><button data-act="set:onbattery:0">Keep going</button><button data-act="set:onbattery:1">Go light</button><button data-act="set:onbattery:2">Pause</button></div></div>
+        </div>
+        <div class="stage">
+          <h2>Where you are</h2>
+          <p class="lead">Your home gets its own clock and weather, and the alerts for things near you use it too.</p>
+          <div class="row"><span>Your home<small data-state="homestate"></small></span><button class="btn" data-act="loc:home"></button></div>
+          <div class="row" data-act="toggle:imperial"><span>Miles and Fahrenheit</span><b class="sw"></b></div>
+          <div class="row" data-act="toggle:h12"><span>12-hour clock</span><b class="sw"></b></div>
+          <div class="row" data-act="set:autostart" data-host><span>Start with Windows</span><b class="sw"></b></div>
+        </div>
+        <div class="stage">
+          <h2>Bring your apps in</h2>
+          <p class="lead">Messages, music and friends show up beside the globe. Sign-ins and keys stay on this PC, locked to your Windows account.</p>
+          <div class="row"><i class="brand discord" data-logo="discord"></i><span>Discord<small data-state="discordstate"></small></span><button class="btn" data-act="link:discordhelp" data-state="vencordbtn">How to</button></div>
+          <div class="row" data-host><i class="brand telegram" data-logo="telegram"></i><span>Telegram<small data-state="tgstate"></small></span><button class="btn" data-act="do:telegram"></button></div>
+          <div class="row" data-host><i class="brand steam" data-logo="steam"></i><span>Steam<small data-state="steamstate"></small></span><button class="btn" data-act="do:steam"></button></div>
+          <div class="row" data-host><i class="brand spotify" data-logo="spotify"></i><span>Spotify<small data-state="spotifystate"></small></span><button class="btn" data-state="spotifygo" data-act="key:spotifyid"></button></div>
+          <div class="row"><i class="brand plain"><i data-icon="camera"></i></i><span>Windy webcams<small data-state="windystate"></small></span><button class="btn" data-act="key:windy"></button></div>
+          <div class="row" data-host><i class="brand plain"><i data-icon="globe"></i></i><span>Sharper close-ups<small data-state="esristate"></small></span><button class="btn" data-state="esri" data-act="key:arcgis"></button></div>
+        </div>
+        <div class="stage">
+          <h2>Pop-ups and alerts</h2>
+          <p class="lead">Pop-ups float above your windows for about three seconds, so messages still reach you when the globe is covered.</p>
+          <div class="row stack" data-host><span>Show pop-ups</span><div class="seg wide"><button data-act="set:popwhen:0">Never</button><button data-act="set:popwhen:1">When hidden</button><button data-act="set:popwhen:2">Always</button></div></div>
+          <div class="row" data-host><span>Corner<small data-state="cornername"></small></span><div class="corners" role="group" aria-label="Pop-up corner"><button data-act="set:popcorner:0" aria-label="Top left"></button><button data-act="set:popcorner:1" aria-label="Top right"></button><button data-act="set:popcorner:2" aria-label="Bottom left"></button><button data-act="set:popcorner:3" aria-label="Bottom right"></button></div></div>
+          <div class="row" data-act="set:aurora" data-host><span>Aurora<small>When the northern or southern lights may show near home</small></span><b class="sw"></b></div>
+          <div class="row" data-act="set:iss" data-host><span>Space station passes<small>Five minutes before the ISS crosses a dark sky over home</small></span><b class="sw"></b></div>
+          <div class="row" data-act="set:squawks" data-host><span>Emergencies nearby<small>Planes near home that signal an emergency</small></span><b class="sw"></b></div>
+        </div>
+        <div class="stage">
+          <h2>That's everything</h2>
+          <p class="lead">A few things worth knowing before you go.</p>
+          <ul class="how">
+            <li>Drag to spin the globe and scroll to zoom.</li>
+            <li>Click a plane, boat, satellite or camera for details, and pin it to keep it in view.</li>
+            <li>Search at the top left finds places, flights, boats and satellites by name.</li>
+            <li>The gear at the bottom left opens Settings, with plugins and backups.</li>
+          </ul>
+          <p class="lead after">You can also drag the panels wherever you like, hide what you don't need, and give each screen its own layout.</p>
+          <div class="pair solo"><button class="btn" data-act="intro:arrange">Arrange my screen</button></div>
+        </div>
+      </div>
+      <footer class="foot"><button class="btn" data-act="intro:back">Back</button><button class="btn go" data-act="intro:next">Next</button></footer>
+    </div>
+  </section>
+  <div id="tip"><b></b><span></span></div>
+  <div id="hint"></div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

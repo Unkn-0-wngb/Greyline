@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --text: #edf2f7; --soft: #a9b8ca; --lamp: #ffc46b; --head: Bahnschrift, 'Segoe UI', sans-serif; --body: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+  html, body { margin: 0; height: 100%; background: transparent; color: var(--text); font: 13px/1.35 var(--body); overflow: hidden; }
+  main { display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 18px; box-sizing: border-box; }
+  canvas { flex: none; width: 68px; height: 68px; }
+  h1 { margin: 0 0 2px; font: 500 17px/1.2 var(--head); }
+  p { margin: 0; color: var(--soft); }
+  b { color: var(--lamp); font-weight: 500; }
+</style>
+</head>
+<body>
+<main>
+  <canvas width="136" height="136" aria-hidden="true"></canvas>
+  <div>
+    <h1 id="name"></h1>
+    <p id="lit"></p>
+    <p id="next"></p>
+  </div>
+</main>
+<script src="https://plugins.local/sdk.js"></script>
+<script>
+  const month = 29.530588853;
+  const newMoon = Date.UTC(2000, 0, 6, 18, 14);
+  const canvas = document.querySelector('canvas');
+  const pen = canvas.getContext('2d');
+
+  function name(phase) {
+    if (phase < 0.03 || phase > 0.97) return 'New moon';
+    if (phase < 0.22) return 'Waxing crescent';
+    if (phase < 0.28) return 'First quarter';
+    if (phase < 0.47) return 'Waxing gibbous';
+    if (phase < 0.53) return 'Full moon';
+    if (phase < 0.72) return 'Waning gibbous';
+    if (phase < 0.78) return 'Last quarter';
+    return 'Waning crescent';
+  }
+
+  function draw(phase) {
+    const css = getComputedStyle(document.documentElement);
+    const r = 60;
+    pen.setTransform(1, 0, 0, 1, 68, 68);
+    pen.clearRect(-68, -68, 136, 136);
+    pen.fillStyle = 'rgba(160, 190, 225, 0.12)';
+    pen.beginPath();
+    pen.arc(0, 0, r, 0, Math.PI * 2);
+    pen.fill();
+    const waxing = phase < 0.5;
+    const k = Math.cos(phase * Math.PI * 2);
+    pen.fillStyle = '#f3ead2';
+    pen.beginPath();
+    pen.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, !waxing);
+    pen.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, waxing ? k > 0 : k < 0);
+    pen.fill();
+    pen.strokeStyle = css.getPropertyValue('--line') || 'rgba(160, 190, 225, 0.15)';
+    pen.lineWidth = 2;
+    pen.beginPath();
+    pen.arc(0, 0, r, 0, Math.PI * 2);
+    pen.stroke();
+  }
+
+  function show() {
+    const age = ((Date.now() - newMoon) / 86400000) % month;
+    const phase = age / month;
+    const lit = Math.round((1 - Math.cos(phase * Math.PI * 2)) * 50);
+    const toFull = ((month / 2 - age) % month + month) % month;
+    document.getElementById('name').textContent = name(phase);
+    document.getElementById('lit').innerHTML = `<b>${lit}%</b> lit`;
+    const days = Math.round(toFull);
+    document.getElementById('next').textContent = days < 1 ? 'Full tonight' : `Full moon in about ${days} ${days === 1 ? 'day' : 'days'}`;
+    draw(phase);
+  }
+
+  plugin.on('hello', show);
+  plugin.on('theme', show);
+  show();
+  setInterval(show, 10 * 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallpapers</title>
+<link rel="stylesheet" href="style.css">
+<style>
+html, body { height: auto; min-height: 100%; overflow: visible; background: #090d14; scrollbar-color: var(--lift2) transparent; }
+body { font: 400 14px/1.35 var(--body); color: var(--text); user-select: none; }
+header { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; padding: 14px 24px 18px; background: #090d14; }
+label { flex: 1; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--soft); }
+label:focus-within { border-color: var(--lamp); }
+input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--text); }
+input::placeholder { color: var(--soft); }
+header .btn { height: 38px; padding: 0 18px; border-radius: 9px; font-size: 14px; }
+.btn:hover { background: var(--lift2); }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 26px 20px; padding: 4px 24px 32px; }
+.item { min-width: 0; outline: 0; }
+.item b, .item span { display: block; }
+.shot { position: relative; aspect-ratio: 16 / 9; margin-bottom: 11px; overflow: hidden; border-radius: 8px; background: #16202d; }
+.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shot .ic { position: absolute; inset: 0; width: 30px; height: 30px; margin: auto; color: var(--soft); }
+.item b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; }
+.item .kind { font-size: 13px; color: var(--soft); }
+.item:hover .shot, .item:focus-visible .shot { outline: 2px solid var(--lift2); outline-offset: 2px; }
+.item:focus-visible .shot { outline-color: #fff; }
+.item.on .shot { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.item.on .kind { color: var(--lamp); }
+#none { padding: 40px 24px; text-align: center; color: var(--soft); }
+header .btn.on { background: var(--text); color: #0d131c; }
+#screens { display: flex; align-items: center; gap: 16px; padding: 0 24px 18px; }
+#screens[hidden] { display: none; }
+#screens > span { color: var(--soft); }
+.all { height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--soft); font: 400 14px var(--head); }
+.all:hover { color: var(--text); }
+.all.on { border-color: var(--lamp); color: var(--text); }
+.map { position: relative; flex: none; }
+.mon { position: absolute; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: #16202d center / cover; }
+.mon:hover { border-color: var(--lift2); }
+.mon.on { border-color: var(--lamp); box-shadow: 0 0 0 1px var(--lamp); }
+.mon b { position: absolute; left: 4px; bottom: 3px; padding: 0 5px; border-radius: 3px; background: rgba(9, 13, 20, 0.8); font: 500 11px/16px var(--head); }
+.mon.on b { background: var(--lamp); color: #17120a; }
+#which { color: var(--soft); font-size: 13px; }
+#about { margin: -4px 24px 18px; max-width: 68ch; color: var(--soft); }
+#about[hidden] { display: none; }
+.item.copied .kind { color: var(--good); }
+.item.busy .shot::after { content: ''; position: absolute; inset: 0; background: rgba(9, 13, 20, 0.55); }
+</style>
+</head>
+<body>
+<header>
+  <label><input id="find" type="search" placeholder="Find a wallpaper" aria-label="Find a wallpaper" spellcheck="false" autofocus></label>
+  <button class="btn" id="add">Add a folder</button>
+  <button class="btn" id="we" hidden>Wallpaper Engine</button>
+</header>
+<div id="screens" hidden><span>Show on</span><button class="all" id="all">All screens</button><div class="map" id="map"></div><span id="which"></span></div>
+<p id="about" hidden></p>
+<main id="list"></main>
+<p id="none" hidden></p>
+<script type="module" src="library.js"></script>
+</body>
+</html>

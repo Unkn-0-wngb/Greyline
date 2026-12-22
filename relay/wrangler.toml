@@ -1,0 +1,6 @@
+name = "cams-us"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[placement]
+region = "aws:us-east-1"

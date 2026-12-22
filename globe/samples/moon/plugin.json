@@ -1,0 +1,11 @@
+{
+  "name": "Moon phase",
+  "version": "1.0.0",
+  "author": "Joshua",
+  "description": "Tonight's moon, how much of it is lit and how long until the next full moon.",
+  "entry": "widget.html",
+  "width": 280,
+  "height": 104,
+  "sites": [],
+  "messages": false
+}

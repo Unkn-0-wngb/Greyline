@@ -9,7 +9,7 @@
     <RootNamespace>Wallpaper</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>Greyline</Product>
     <Company>Unkn-0-wngb</Company>
   </PropertyGroup>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Boats that stop reporting no longer sail inland. Greyline used to carry a boat along its last course for up to 40 minutes after its last report, so one heading for the shore could end up on land. Now it stops after 10 minutes, or before it would reach the coast.
+- The dashed line ahead of a selected boat ends at the coast too.
+- Greyline now runs on .NET 10, since .NET 8 is out of support.
+- Release builds made with `release.ps1` on your own PC no longer pack some of the map's detail layers into the exe.
+- The boat count says "1 boat" instead of "1 boats".
+
 ## 1.0.1
 
 - Updated WebView2 to 1.0.4402.50 and WTelegramClient to 4.4.14.

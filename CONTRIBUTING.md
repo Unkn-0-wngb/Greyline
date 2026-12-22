@@ -18,11 +18,11 @@ Use the bug report form. The most useful things to include are:
 
 ## Running it from source
 
-You need Windows 10 or 11 and the .NET 8 SDK.
+You need Windows 10 or 11 and the .NET 10 SDK.
 
 1. Clone the repo.
 2. Run `dotnet build -c Release`.
-3. Open `bin\Release\net8.0-windows10.0.19041.0\Greyline.exe`.
+3. Open `bin\Release\net10.0-windows10.0.19041.0\Greyline.exe`.
 
 The globe is plain JavaScript in `globe/` with no build step of its own, and the build copies it next to the exe. The Discord plugin in `vencord/` gets built by Vencord, not by this project.
 

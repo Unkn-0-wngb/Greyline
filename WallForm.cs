@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
@@ -17,6 +18,7 @@ class WallForm : Form
     public Screen Screen { get; private set; }
     public string ScreenId => Monitors.Id(Screen);
     public Item? Current => item;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string Style { get; set; } = "auto";
     Item? item;
     string inset = "";

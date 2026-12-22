@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Unkn-0-wngb/Greyline/releases/latest"><img src="https://img.shields.io/github/v/release/Unkn-0-wngb/Greyline?style=flat-square&color=101826&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-101826?style=flat-square&logo=windows" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/.NET-8-101826?style=flat-square&logo=dotnet" alt=".NET 8">
+  <img src="https://img.shields.io/badge/.NET-10-101826?style=flat-square&logo=dotnet" alt=".NET 10">
   <img src="https://img.shields.io/badge/licence-MIT-ffc46b?style=flat-square" alt="MIT licence">
 </p>
 
@@ -138,7 +138,7 @@ Each camera names where it comes from on its card.
 
 ## Building it yourself
 
-You need the .NET 8 SDK on Windows.
+You need the .NET 10 SDK on Windows.
 
 ```powershell
 dotnet build -c Release

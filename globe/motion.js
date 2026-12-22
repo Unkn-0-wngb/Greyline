@@ -18,7 +18,7 @@ export function at(m, now, out) {
 const was = { x: 0, y: 0, z: 0 };
 const is = { x: 0, y: 0, z: 0 };
 
-export function move(m, lat, lon, rate, course, t, now) {
+export function move(m, lat, lon, rate, course, t, now, limit = m.limit) {
   const seen = m.t !== undefined;
   if (seen) at(m, now, was);
   const la = lat * rad;
@@ -36,8 +36,19 @@ export function move(m, lat, lon, rate, course, t, now) {
     m.vz = n * cl;
   }
   m.t = t;
+  m.limit = limit;
   m.ox = m.oy = m.oz = m.ot = 0;
-  if (!seen) return;
+  if (seen) ease(m, now);
+}
+
+export function halt(m, limit, now) {
+  at(m, now, was);
+  m.limit = limit;
+  m.ox = m.oy = m.oz = m.ot = 0;
+  ease(m, now);
+}
+
+function ease(m, now) {
   at(m, now, is);
   const dx = was.x - is.x, dy = was.y - is.y, dz = was.z - is.z;
   const d = dx * dx + dy * dy + dz * dz;

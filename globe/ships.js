@@ -1,6 +1,6 @@
 import { prefs } from './util.js';
 import { glyphs, tint } from './marks.js';
-import { at, move, face, toLatLon } from './motion.js';
+import { at, move, face, halt, toLatLon } from './motion.js';
 import { along, between, createTimes, drawAhead, drawEnd, drawWake, hold, join, onward, when } from './routes.js';
 import { createTags } from './tags.js';
 import { unit } from './globe.js';
@@ -9,6 +9,7 @@ import { about, away, clamp, compass, degrees, json, km, num, proxy, rad, recall
 const api = `${proxy}/ow/vessels`;
 const knots = 1852 / 3600 / 6371000;
 const expiry = 40 * 60000;
+const drift = 10 * 60000;
 
 const kinds = [
   ['Tanker', '#2fcfae', t => t >= 80 && t < 90],
@@ -133,11 +134,11 @@ let pilotRest = 0;
 let trips = 0;
 const waiting = new Map();
 
-function findWay(trip) {
+function askPilot(job) {
   if (!pilot) {
     pilot = new Worker('./seaway.js');
     pilot.onmessage = e => {
-      waiting.get(e.data.id)?.(e.data.line);
+      waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
     };
   }
@@ -145,15 +146,18 @@ function findWay(trip) {
   pilotRest = setTimeout(() => {
     pilot.terminate();
     pilot = null;
-    for (const done of waiting.values()) done(null);
+    for (const done of waiting.values()) done({});
     waiting.clear();
   }, 90000);
   const id = ++trips;
   return new Promise(done => {
     waiting.set(id, done);
-    pilot.postMessage({ id, ...trip });
+    pilot.postMessage({ id, ...job });
   });
 }
+
+const findWay = trip => askPilot(trip).then(r => r.line || null);
+const findRoom = ships => askPilot({ ships }).then(r => r.room || []);
 
 const nameOf = s => (s.name ? titleCase(s.name) : `Boat ${s.id}`);
 const under = (v, max) => (typeof v === 'number' && v < max ? v : null);
@@ -187,7 +191,7 @@ export function createShips({ globe, marks, settings, card }) {
   function put(id, p, now) {
     let s = ships.get(id);
     if (!s) {
-      s = { id, name: '', dest: '', type: 0, hdg: null, limit: expiry, flag: '', log: [] };
+      s = { id, name: '', dest: '', type: 0, hdg: null, limit: drift, flag: '', log: [], fix: 0 };
       ships.set(id, s);
     }
     for (const k of ['name', 'type', 'dest', 'flag', 'len', 'beam']) if (p[k]) s[k] = p[k];
@@ -196,7 +200,12 @@ export function createShips({ globe, marks, settings, card }) {
     s.sog = p.sog;
     s.cog = p.cog;
     s.moving = p.sog > 0.4 && p.cog !== null;
-    move(s, p.lat, p.lon, s.moving ? p.sog * knots : 0, p.cog, p.t, now);
+    const fresh = s.t === undefined || Math.abs(p.t - s.t) > 5000;
+    if (fresh) {
+      s.fix++;
+      s.room = undefined;
+    }
+    move(s, p.lat, p.lon, s.moving ? p.sog * knots : 0, p.cog, p.t, now, fresh ? drift : s.limit);
     if (s === picked) log(s, now);
     face(s, p.hdg ?? (s.moving ? p.cog : null), now);
     return s;
@@ -424,6 +433,24 @@ export function createShips({ globe, marks, settings, card }) {
     enrich(s);
   }
 
+  const reach = s => Math.min(120, s.sog * 3.704);
+
+  function checkCoast(list) {
+    const fixes = list.map(s => s.fix);
+    findRoom(list.map(s => {
+      const [lat, lon] = toLatLon(s);
+      return [lon, lat, s.cog, reach(s)];
+    })).then(room => {
+      const now = performance.now();
+      list.forEach((s, i) => {
+        if (room[i] === undefined || room[i] >= reach(s) || s.fix !== fixes[i] || ships.get(s.id) !== s) return;
+        s.room = Math.max(0, room[i] - 1);
+        halt(s, Math.min(drift, (s.room / (s.sog * 1.852)) * 3600000), now);
+        dirty = true;
+      });
+    });
+  }
+
   function build(now) {
     builtAt = now;
     builtView = globe.mark();
@@ -432,6 +459,7 @@ export function createShips({ globe, marks, settings, card }) {
     layer.begin(now);
     const { width: w, height: h, view, mx } = globe;
     const near = [];
+    const unsure = [];
     let seen = 0;
     for (const [id, s] of ships) {
       if (now - s.t > expiry && s !== picked) { ships.delete(id); continue; }
@@ -442,9 +470,14 @@ export function createShips({ globe, marks, settings, card }) {
       globe.project(s.x, s.y, s.z, spot);
       if (spot.depth < 0.05 || spot.x < 0 || spot.x > w || spot.y < 0 || spot.y > h) continue;
       seen++;
+      if (s.moving && view.z >= 4 && s.checked !== s.fix) {
+        s.checked = s.fix;
+        unsure.push(s);
+      }
       if (view.z > 5.6 && s.name && s !== picked) near.push({ item: s, text: nameOf(s), bias: s.moving ? 0 : 4e5 });
     }
     layer.end();
+    if (unsure.length) checkCoast(unsure);
     tags.lay(!settings.boatNames ? [] : near.length > 200 ? near.filter(p => p.item.moving) : near, size * 0.5 + 4, 45);
     const area = mx.R > w / 2 ? w * h : Math.PI * mx.R * mx.R;
     density = clamp(Math.sqrt(area / Math.max(1, seen)) * 0.4, 4, 18);
@@ -489,9 +522,13 @@ export function createShips({ globe, marks, settings, card }) {
           job = { pace: speed, end: start + rest / speed, at: t => along(line, done + (t - Date.now()) * speed) };
         }
       } else if (!s.port && s.moving && s.sog > 2) {
-        const line = onward(tip, s.cog, speed * 2 * 3600000);
-        drawAhead(globe, line, '#8cf0d6', { strength: 0.7 });
-        job = { pace: speed, end: Date.now() + 2 * 3600000, at: t => along(line, (t - Date.now()) * speed) };
+        const gone = (s.sog * 1.852 * Math.min(s.limit, Math.max(0, now - s.t))) / 3600000;
+        const far = Math.min(speed * 2 * 3600000, ((s.room ?? Infinity) - gone) / 6371);
+        if (far > speed * 60000) {
+          const line = onward(tip, s.cog, far);
+          drawAhead(globe, line, '#8cf0d6', { strength: 0.7 });
+          job = { pace: speed, end: Date.now() + far / speed, at: t => along(line, (t - Date.now()) * speed) };
+        }
       }
       if (settings.trails) drawWake(globe, wake(s), tip, ['#96f4dc']);
       drawEnd(globe, s.port, '#8cf0d6');

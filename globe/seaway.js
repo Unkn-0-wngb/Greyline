@@ -118,7 +118,7 @@ function heap() {
   };
 }
 
-async function chart(west, north, cols, rows, cell) {
+async function water(west, north, cols, rows, cell, canals) {
   const [land, lakes] = await shapes;
   const pen = new OffscreenCanvas(cols, rows).getContext('2d', { willReadFrequently: true });
   const east = west + cols * cell, south = north - rows * cell;
@@ -139,21 +139,50 @@ async function chart(west, north, cols, rows, cell) {
   paint(land);
   pen.globalCompositeOperation = 'destination-out';
   paint(lakes);
-  pen.lineWidth = 1.9;
-  pen.lineJoin = 'round';
-  for (const line of Object.values(narrows)) {
-    for (const turn of [-360, 0, 360]) {
-      pen.beginPath();
-      for (const p of line) pen.lineTo((p[0] + turn - west) / cell, (north - p[1]) / cell);
-      pen.stroke();
+  if (canals) {
+    pen.lineWidth = 1.9;
+    pen.lineJoin = 'round';
+    for (const line of Object.values(narrows)) {
+      for (const turn of [-360, 0, 360]) {
+        pen.beginPath();
+        for (const p of line) pen.lineTo((p[0] + turn - west) / cell, (north - p[1]) / cell);
+        pen.stroke();
+      }
     }
   }
   const px = pen.getImageData(0, 0, cols, rows).data;
   const sea = new Uint8Array(cols * rows);
   for (let i = 0; i < sea.length; i++) sea[i] = px[i * 4 + 3] < 135 ? 1 : 0;
-  const g = { sea, west, north, cols, rows, cell, loop: cols * cell > 359.9 };
+  return sea;
+}
+
+async function chart(west, north, cols, rows, cell) {
+  const g = { sea: await water(west, north, cols, rows, cell, true), west, north, cols, rows, cell, loop: cols * cell > 359.9 };
   g.toll = tolls(g);
   return g;
+}
+
+const pieces = new Map();
+
+async function wet(lon, lat) {
+  lon = ((((lon + 180) % 360) + 360) % 360) - 180;
+  const west = Math.floor(lon / 2) * 2, north = Math.floor(lat / 2) * 2 + 2;
+  const key = west * 1000 + north;
+  if (!pieces.has(key)) {
+    if (pieces.size > 300) pieces.clear();
+    pieces.set(key, water(west, north, 200, 200, 0.01));
+  }
+  const sea = await pieces.get(key);
+  const x = Math.min(199, Math.floor((lon - west) * 100)), y = Math.min(199, Math.floor((north - lat) * 100));
+  return sea[y * 200 + x] === 1;
+}
+
+async function room([lon, lat, course, far]) {
+  if (!(await wet(lon, lat))) return far;
+  const n = Math.cos(course * rad) / deg;
+  const e = Math.sin(course * rad) / deg / Math.max(0.05, Math.cos(lat * rad));
+  for (let d = 0.25; d < far; d += 0.25) if (!(await wet(lon + e * d, lat + n * d))) return d - 0.25;
+  return far;
 }
 
 function shut(g, names) {
@@ -475,7 +504,14 @@ async function route({ from, to, course, big }) {
 }
 
 onmessage = async e => {
+  const { id, ships } = e.data;
+  if (ships) {
+    const out = [];
+    try { for (const s of ships) out.push(await room(s)); } catch { }
+    postMessage({ id, room: out });
+    return;
+  }
   let line = null;
   try { line = await route(e.data); } catch { }
-  postMessage({ id: e.data.id, line });
+  postMessage({ id, line });
 };
